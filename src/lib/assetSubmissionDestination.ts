@@ -408,7 +408,8 @@ const KYOTO_DESTINATION = {
   officialUrl: KYOTO_URL,
   sourceCheckedOn: '2026-11-19',
   note: '資産がある区ごとに書類を用意し、この提出先へ出します。区役所・支所・出張所では受け付けていません。',
-  formNotice: { text: BLANK_YEAR_FORM_NOTICE, actionLabel: FORM_ACTION, url: KYOTO_URL },
+  // 令和9年度の手引と公式ページ掲載の用紙を2026-11-28に確認（docs/research/2026-12-02-kyoto-r9-asset-form-guidance.md）。
+  formNotice: { text: '令和9年度の手引と、市が掲載している申告用紙を確認できます（2026/11/28確認）。', actionLabel: FORM_ACTION, url: KYOTO_URL },
 } as const;
 
 const OSAKA_DESTINATION = {

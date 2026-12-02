@@ -33,6 +33,7 @@ function expectedFormText(city: string): string {
     横浜市: '現行の申告書・明細書で準備できます。令和9年度の手引は確認中です（2026/11/25確認）。',
     大阪市: '様式に令和8年度の記載があります。令和9年度用を確認中です（2026/11/25確認）。',
     岡山市: 'Excelには年度「8」が入力済みです。令和9年度の利用方法を確認中です（2026/11/25確認）。',
+    京都市: '令和9年度の手引と、市が掲載している申告用紙を確認できます（2026/11/28確認）。',
   };
   return notices[city] ?? '年度欄は空欄です。令和9年度に使えるか確認中です（2026/11/25確認）。';
 }
@@ -856,6 +857,30 @@ test('札幌：全10区の窓口値は維持し、確認済みのR9用紙案内�
 test('札幌追加後も既存19市161区の様式案内を除く窓口値が不変', () => {
   const codes=ASSET_CITY_GROUPS.slice(0,19).flatMap(g=>g.wards.map(w=>w.code));assert.equal(codes.length,161);
   assert.equal(createHash('sha256').update(JSON.stringify(codes.map(c=>[c,officeSnapshot(c)]))).digest('hex'),'d8c5fa1013a0e88b6a52ed1f067cc3a4847e22248555ac7851e37607aaa39831');
+});
+// 京都R9更新の前（基点119e3ec）に、京都以外19市160区の全出力（窓口・様式案内・条件・発送変更）から算出した値。
+test('京都R9更新後も、京都以外19市160区の出力は基点と完全に同じ', () => {
+  const codes = ASSET_CITY_GROUPS.filter((g) => g.cityLabel !== '京都市').flatMap((g) => g.wards.map((w) => w.code));
+  assert.equal(codes.length, 160);
+  assert.equal(createHash('sha256').update(JSON.stringify(codes.map((c) => [c, lookupAssetSubmissionDestination(c)]))).digest('hex'),
+    '13f8dfe8df9bcb242fd7047d6f13ca9d8bf7557fc6318abfe35c85e77ff6fc47');
+});
+test('京都11区：窓口値は維持し、R9手引・用紙の確認日と既存2条件を返す', () => {
+  const kyoto = STAGE4.find((c) => c.city === '京都市')!;
+  assert.equal(kyoto.codes.length, 11);
+  for (const [code, label] of kyoto.codes) {
+    const d = lookupAssetSubmissionDestination(code)!;
+    assert.deepEqual([d.wardLabel, d.officeName, d.phone, d.officialUrl, d.sourceCheckedOn, d.note], [label, kyoto.office, kyoto.phone, kyoto.url, '2026-11-19', kyoto.note]);
+    assert.deepEqual(d.formNotice, { text: '令和9年度の手引と、市が掲載している申告用紙を確認できます（2026/11/28確認）。', actionLabel: '様式と記入方法を確認', url: kyoto.form });
+    assert.doesNotMatch(d.formNotice!.text, /確認中|年度欄は空欄|令和8/);
+    const p = d.formPreparation!;
+    assert.equal(p.sourceUrl, 'https://www.city.kyoto.lg.jp/gyozai/cmsfiles/contents/0000052/52941/09tebiki02.pdf');
+    assert.equal(p.checkedOn, '2026/11/28');
+    assert.equal(p.yearNotice, '令和9年度の手引に基づく案内です。');
+    assert.equal(p.items.length, 2);
+    assert.equal(p.sourceLinks, undefined);
+    assert.equal(d.mailingNotice, undefined);
+  }
 });
 test('札幌：近似コード・欠番・空白・数値は未対応', () => {
   for(const v of ['011000','011002','011118','0110111','01101','011011 ',' 011100','０１１０１１',11011,'札幌市','',null,undefined])assert.equal(lookupAssetSubmissionDestination(v),null,String(v));

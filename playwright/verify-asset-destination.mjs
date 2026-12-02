@@ -9,8 +9,9 @@ import { chromium } from 'playwright-core';
 const REPO = process.cwd();
 const require = createRequire(path.join(REPO, 'package.json'));
 const webpack = require('next/dist/compiled/webpack/webpack').webpack;
-const FIX = '/private/tmp/sunboo-asset-destination-fixture';
-const OUT = path.join(REPO, 'test-results');
+// 既定値は従来どおり。並行作業の衝突回避や証跡の保存先指定のためだけに上書きできる。
+const FIX = process.env.ASSET_QA_FIXTURE || '/private/tmp/sunboo-asset-destination-fixture';
+const OUT = process.env.ASSET_QA_OUT || path.join(REPO, 'test-results');
 rmSync(FIX, { recursive: true, force: true });
 mkdirSync(FIX, { recursive: true });
 mkdirSync(OUT, { recursive: true });
@@ -38,9 +39,12 @@ await new Promise((resolve, reject) => webpack({
 
 // 見た目の文言全体を複製せず、所在地に応じた確認結果と未完了の範囲を検証。
 function assertFormGuidance(text, city) {
-  assert.match(text, city === '札幌市' ? /2026\/11\/27確認/ : /2026\/11\/25確認/);
+  assert.match(text, city === '札幌市' ? /2026\/11\/27確認/ : city === '京都市' ? /2026\/11\/28確認/ : /2026\/11\/25確認/);
   assert.doesNotMatch(text, /公開を確認できていません|提出準備完了|令和9年度の様式を使えます/);
-  if (city === '札幌市') {
+  if (city === '京都市') {
+    assert.match(text, /令和9年度の手引と、市が掲載している申告用紙を確認できます/);
+    assert.doesNotMatch(text, /使えるか確認中|年度欄は空欄|令和8年度|2026\/11\/2[57]確認|旧用紙|どの用紙でも/);
+  } else if (city === '札幌市') {
     assert.match(text, /令和9年度の手引.*申告用紙を確認できます/);
     assert.doesNotMatch(text, /使えるか確認中|令和8年度/);
   } else if (city === '横浜市') {
@@ -345,6 +349,27 @@ try {
         await w1.getByTestId('asset-office-source').locator('summary').click();
         assert.ok((await w1.getByTestId('asset-office-source').innerText()).includes('確認日 2026-11-19'), `${code} date`);
         await w1.getByTestId('asset-office-source').locator('summary').click();
+        if (c.city === '京都市') {
+          // 京都11区すべて：R9手引の年度案内・確認日・出典リンク・既存2条件（市内の区移動では開閉を保持する既存仕様のため、毎区閉じる）。
+          const prep = w1.getByTestId('asset-form-preparation');
+          assert.equal(await prep.evaluate((d) => d.open), false, `${code} prep closed`);
+          await prep.locator('summary').click();
+          const pt = await prep.innerText();
+          assert.match(pt, /独自に作った用紙を使う場合/);
+          assert.match(pt, /手引の17・19・21ページの様式どおり/);
+          assert.match(pt, /市から申告書が届いている場合は、納税者コード確認のため、その申告書も一緒に提出/);
+          assert.equal(await prep.locator('li').count(), 2, `${code} two conditions`);
+          assert.match(pt, /令和9年度の手引に基づく案内です/);
+          assert.match(pt, /12ページ（2026\/11\/28確認）/);
+          assert.doesNotMatch(pt, /令和8年度|利用可否は確認中|旧用紙|どの用紙でも/);
+          const pl = prep.locator('a');
+          assert.equal(await pl.count(), 1);
+          assert.equal(await pl.getAttribute('href'), 'https://www.city.kyoto.lg.jp/gyozai/cmsfiles/contents/0000052/52941/09tebiki02.pdf');
+          assert.equal(await pl.getAttribute('target'), '_blank'); assert.match(await pl.getAttribute('rel'), /noopener/);
+          assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), `${code} no horizontal scroll`);
+          if (code === '261017') await page.screenshot({ path: path.join(OUT, `asset-kyoto-r9-open-${name}.png`), fullPage: true });
+          await prep.locator('summary').click();
+        }
       }
       // 画像：各市の先頭の区と、大阪は2710/2711/2712・名古屋は2310/2311・京都は2610/2611の端
       await sel.selectOption(c.wards[0][0]);
@@ -357,7 +382,7 @@ try {
       assert.match(await res.innerText(), new RegExp(c.office.slice(0, 12)));
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth));
     }
-    ok(`${name}: Nagoya/Kyoto/Osaka all 51 wards match SQL-patch/geography values, note, form guidance 11/25, prefix edges, links safe`);
+    ok(`${name}: Nagoya/Kyoto/Osaka all 51 wards match SQL-patch/geography values, note, form guidance (Nagoya/Osaka 11/25, Kyoto 11 wards R9 11/28 + existing 2 conditions + R9 guide link), prefix edges, links safe`);
     // 第5弾3市：全20区で窓口・電話・注記・R9案内（11/20）・リンクを、SQLパッチ/公開マスタ側の値と照合
     const SHOT5 = { 堺市: 'sakai', 神戸市: 'kobe', 岡山市: 'okayama' };
     for (const c of STAGE5) {
@@ -466,6 +491,26 @@ try {
     await sel.selectOption('261106');
     assert.match(await res.innerText(), /京都市 市税事務所/); assert.doesNotMatch(await res.innerText(), /金山|船場/);
     ok(`${name}: switch among Stage4 cities resets`);
+    // 京都の開いた条件・R9表示が、他市へ切り替えたときに残らない。戻すと閉じた状態から始まる。
+    for (const [next, city] of [['231100', '名古屋市'], ['271209', '大阪市'], ['011011', '札幌市'], ['401331', '福岡市']]) {
+      await sel.selectOption('261106');
+      const kp = w1.getByTestId('asset-form-preparation');
+      await kp.locator('summary').click();
+      assert.equal(await kp.evaluate((d) => d.open), true);
+      await sel.selectOption(next);
+      const nt = await res.innerText();
+      assertFormGuidance(nt, city);
+      assert.doesNotMatch(nt, /京都|09tebiki02|2026\/11\/28|納税者コード/);
+      const np = w1.getByTestId('asset-form-preparation');
+      if (await np.count()) {
+        assert.equal(await np.evaluate((d) => d.open), false, `${next} prep closed`);
+        for (const a of await np.locator('a').all()) assert.doesNotMatch(await a.getAttribute('href'), /kyoto/);
+      }
+      await sel.selectOption('261106');
+      assert.equal(await w1.getByTestId('asset-form-preparation').evaluate((d) => d.open), false);
+      assertFormGuidance(await res.innerText(), '京都市');
+    }
+    ok(`${name}: Kyoto R9 guidance and opened conditions clear when switching to Nagoya/Osaka/Sapporo/Fukuoka and back`);
     await sel.selectOption('221406');
     await sel.selectOption('151084');
     assert.match(await res.innerText(), /新潟市 資産税課/); assert.doesNotMatch(await res.innerText(), /浜松|元目/);
@@ -521,6 +566,11 @@ try {
         assert.equal(await details.locator('a').getAttribute('href'), 'https://www.city.sapporo.jp/documents/114194/09_shokyaku_tebiki.pdf');
         assert.match(text, /2026\/11\/27確認/);
         await page.screenshot({path:path.join(OUT,`asset-sapporo-r9-open-${name}.png`),fullPage:true});
+      } else if (code === '261017') {
+        assert.match(text, /令和9年度の手引に基づく案内/);
+        assert.doesNotMatch(text, /令和8年度|利用可否は確認中|旧用紙.*使えます/);
+        assert.equal(await details.locator('a').getAttribute('href'), 'https://www.city.kyoto.lg.jp/gyozai/cmsfiles/contents/0000052/52941/09tebiki02.pdf');
+        assert.match(text, /2026\/11\/28確認/);
       } else {
         assert.match(text, /令和8年度の現行案内.*令和9年度への利用可否は確認中/);
       }
