@@ -12,7 +12,7 @@ test('確認済み16市の全区だけに利用条件を出し、残る市へ代
     covered++;
     assert.match(d.formPreparation.sourceUrl, /^https:\/\/www\.city\.[^/]+\/.+\.pdf$/);
     assert.match(d.formPreparation.sourcePages, /ページ/);
-    if (group.cityLabel === '札幌市') assert.match(d.formNotice!.text, /令和9年度の手引.*申告用紙を確認できます/);
+    if (group.cityLabel === '札幌市' || group.cityLabel === '京都市') assert.match(d.formNotice!.text, /令和9年度の手引.*申告用紙を確認できます/);
     else assert.match(d.formNotice!.text, /令和9年度に使えるか確認中/);
     assert.doesNotMatch(JSON.stringify(d.formPreparation), /令和9年度.*使えます|提出準備完了/);
   }
@@ -68,8 +68,9 @@ test('広島の分割手引は複数の根拠へ案内し、同じPDFを重複�
 });
 
 
-test('札幌のR9手引だけ年度案内を更新し、残る15市へ確認済みを広げない', () => {
+test('札幌・京都のR9手引だけ年度案内を更新し、残る14市へ確認済みを広げない', () => {
   let confirmed = 0;
+  let kyoto = 0;
   for (const group of ASSET_CITY_GROUPS) for (const ward of group.wards) {
     const d = lookupAssetSubmissionDestination(ward.code)!;
     if (group.cityLabel === '札幌市') {
@@ -81,9 +82,30 @@ test('札幌のR9手引だけ年度案内を更新し、残る15市へ確認済�
       assert.match(d.formPreparation!.items.join(''), /全項目.*毎年.*全資産.*市の申告書.*種類別明細書/);
       assert.match(d.formPreparation!.items.join(''), /協力/);
       assert.doesNotMatch(JSON.stringify(d), /旧用紙.*使えます|提出準備完了/);
+    } else if (group.cityLabel === '京都市') {
+      kyoto++;
+      assert.equal(d.formNotice!.text, '令和9年度の手引と、市が掲載している申告用紙を確認できます（2026/11/28確認）。');
+      assert.equal(d.formNotice!.url, 'https://www.city.kyoto.lg.jp/gyozai/page/0000052941.html');
+      assert.equal(d.formNotice!.url, d.officialUrl);
+      // 既存2条件はそのまま。出典・確認日・年度案内だけをR9へ切り替える。
+      assert.deepEqual({ ...d.formPreparation! }, {
+        scope: '独自に作った用紙を使う場合',
+        items: [
+          '手引の17・19・21ページの様式どおりに作成します。',
+          '市から申告書が届いている場合は、納税者コード確認のため、その申告書も一緒に提出します。',
+        ],
+        sourceUrl: 'https://www.city.kyoto.lg.jp/gyozai/cmsfiles/contents/0000052/52941/09tebiki02.pdf',
+        sourcePages: '12ページ',
+        checkedOn: '2026/11/28',
+        yearNotice: '令和9年度の手引に基づく案内です。',
+      });
+      // 掲載中の用紙と任意の旧用紙を区別し、旧用紙の一般的な利用可を示さない。
+      assert.doesNotMatch(JSON.stringify(d), /R8tebiki|令和8年度|旧用紙|以前の用紙|どの用紙でも|使えます|提出準備完了|確認中/);
     } else if (d.formPreparation) {
       assert.equal(d.formPreparation.yearNotice, undefined, group.cityLabel);
     }
+    if (group.cityLabel !== '京都市') assert.doesNotMatch(JSON.stringify(d), /09tebiki02|2026\/11\/28/, group.cityLabel);
   }
   assert.equal(confirmed, 10);
+  assert.equal(kyoto, 11);
 });

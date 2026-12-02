@@ -84,8 +84,10 @@ export const ASSET_FORM_PREPARATION: Readonly<Record<string, AssetFormPreparatio
       '手引の17・19・21ページの様式どおりに作成します。',
       '市から申告書が届いている場合は、納税者コード確認のため、その申告書も一緒に提出します。',
     ],
-    sourceUrl: 'https://www.city.kyoto.lg.jp/gyozai/cmsfiles/contents/0000052/52941/R8tebiki2.pdf',
+    sourceUrl: 'https://www.city.kyoto.lg.jp/gyozai/cmsfiles/contents/0000052/52941/09tebiki02.pdf',
     sourcePages: '12ページ',
+    checkedOn: '2026/11/28',
+    yearNotice: '令和9年度の手引に基づく案内です。',
   },
   神戸市: {
     scope: '自社の電算処理で全資産を申告する場合',
