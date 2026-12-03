@@ -2,8 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ASSET_CITY_GROUPS, lookupAssetSubmissionDestination } from './assetSubmissionDestination.ts';
 
-// R9手引に基づく年度案内を出す8市（札幌・京都＋2026-12-03確認の6市）。
-const R9_CITIES = ['札幌市', '京都市', '北九州市', '千葉市', '静岡市', '名古屋市', '大阪市', '堺市'];
+// R9手引に基づく年度案内を出す9市（札幌・京都・新潟＋2026-12-03確認の6市）。
+const R9_CITIES = ['札幌市', '京都市', '新潟市', '北九州市', '千葉市', '静岡市', '名古屋市', '大阪市', '堺市'];
 
 test('確認済み17市の全区だけに利用条件を出し、残る市へ代用しない', () => {
   const cities = ['福岡市', '北九州市', 'さいたま市', '千葉市', '静岡市', '浜松市', '名古屋市', '京都市', '大阪市', '神戸市', '札幌市', '川崎市', '相模原市', '新潟市', '堺市', '広島市', '熊本市'];
@@ -16,6 +16,7 @@ test('確認済み17市の全区だけに利用条件を出し、残る市へ代
     assert.match(d.formPreparation.sourceUrl, /^https:\/\/www\.city\.[^/]+\/.+\.pdf$/);
     assert.match(d.formPreparation.sourcePages, /ページ/);
     if (group.cityLabel === '大阪市') assert.match(d.formNotice!.text, /令和9年度は、市が現在掲載している申告用紙を使います/);
+    else if (group.cityLabel === '新潟市') assert.equal(d.formNotice!.text, '令和9年度の手引を確認できます。申告用紙は市の案内から入手してください（2026/12/03確認）。');
     else if (R9_CITIES.includes(group.cityLabel)) assert.match(d.formNotice!.text, /令和9年度の手引.*申告用紙を確認できます/);
     else assert.match(d.formNotice!.text, /令和9年度に使えるか確認中/);
     assert.doesNotMatch(JSON.stringify(d.formPreparation), /令和9年度.*使えます|提出準備完了/);
@@ -50,8 +51,8 @@ test('残り6市は必須とお願いを分け、独自用紙の許可を一般�
   assert.match(get('271411').items.join(''), /電算申告で特例・非課税.*可能な限り/);
   for (const code of ['151017', '271411', '341011']) {
     assert.doesNotMatch(get(code).items.join(''), /独自用紙.*使えます|私製.*使用可/);
-    // 堺は2026-12-03にR9手引で再確認（条件文は不変）。
-    assert.equal(get(code).checkedOn, code === '271411' ? '2026/12/03' : '2026/11/27');
+    // 堺・新潟は2026-12-03にR9手引で再確認（条件文は不変）。
+    assert.equal(get(code).checkedOn, code === '341011' ? '2026/11/27' : '2026/12/03');
   }
 });
 
@@ -73,7 +74,7 @@ test('広島の分割手引は複数の根拠へ案内し、同じPDFを重複�
 });
 
 
-test('R9手引の年度案内は8市84区だけ、残る市へ確認済みを広げない', () => {
+test('R9手引の年度案内は9市92区だけ、残る市へ確認済みを広げない', () => {
   let confirmed = 0;
   let kyoto = 0;
   let r9 = 0;
@@ -121,7 +122,36 @@ test('R9手引の年度案内は8市84区だけ、残る市へ確認済みを広
   }
   assert.equal(confirmed, 10);
   assert.equal(kyoto, 11);
-  // 札幌10＋京都11＋6市63＝84区、条件のある残り9市＝60区。
-  assert.equal(r9, 84);
-  assert.equal(pendingPrep, 60);
+  // 札幌10＋京都11＋新潟8＋6市63＝92区、条件のある残り8市＝52区（合計144区）。
+  assert.equal(r9, 92);
+  assert.equal(pendingPrep, 52);
+});
+
+test('新潟8区：既存4条件は不変で、R9手引・用紙入手先・確認日だけを案内する', () => {
+  const WARDS = ['151017', '151025', '151033', '151041', '151050', '151068', '151076', '151084'];
+  const items = [
+    '一般方式の初回は申告書と全資産の明細を用意し、翌年以降は増減・訂正に応じた明細を用意します。',
+    '電算申告は評価額等を計算し、毎年、申告書と全資産明細を用意します。増減明細も提出できれば添付します。',
+    '特例の初回申告は、特例適用申告書と必要な添付書類を用意します。',
+    '控えのコピーが使える案内は修正申告用です。翌年度の申告に使えるという意味ではありません。',
+  ];
+  const pdf = 'https://www.city.niigata.lg.jp/kurashi/zei/siraberu/koteishisan/sinkoku.files/2027TEBIKIZENTAI.pdf.pdf';
+  for (const code of WARDS) {
+    const d = lookupAssetSubmissionDestination(code)!;
+    assert.deepEqual(d.formNotice, {
+      text: '令和9年度の手引を確認できます。申告用紙は市の案内から入手してください（2026/12/03確認）。',
+      actionLabel: '様式と記入方法を確認',
+      url: 'https://www.city.niigata.lg.jp/kurashi/zei/siraberu/koteishisan/sinkoku.html',
+    }, code);
+    assert.deepEqual(d.formPreparation, {
+      scope: '一般方式・電算処理方式で用意する書類',
+      items,
+      sourceUrl: pdf,
+      sourcePages: '10・11・18・22ページ',
+      checkedOn: '2026/12/03',
+      sourceLinks: [{ label: '令和9年度手引 10・11・18・22ページ（PDF・別タブ）', url: pdf }],
+      yearNotice: '令和9年度の手引に基づく案内です。',
+    }, code);
+    assert.doesNotMatch(JSON.stringify({ n: d.formNotice, p: d.formPreparation }), /確認中|年度欄は空欄|2026TEBIKI|令和8|旧用紙|以前の用紙|どの用紙でも|使えます|提出準備完了|Excel|農業/, code);
+  }
 });

@@ -47,13 +47,16 @@ const SIX_R9 = {
   大阪市: { wards: 24, pdf: 'https://www.city.osaka.lg.jp/zaisei/cmsfiles/contents/0000004/4501/R9shinkokunotebiki.pdf', pages: '7～8ページ', items: 3, scope: /一般申告・電算処理/, cond: /ハガキが届いている場合.*申告書に添付.*A4横の第26号様式.*手引8ページ.*別途計算書/s },
   堺市: { wards: 7, pdf: 'https://www.city.sakai.lg.jp/benri/download/download_shimin/mokuteki/kurashi/zeikin/koteishisan/syoukyakushishanshinkoku.files/r9shinkokutebiki.pdf', pages: '10～11ページ', items: 3, scope: /一般申告・電算処理/, cond: /条項別の集計表.*可能な限り/s, linkName: '手引 10・11ページ（PDF・別タブ）' },
 };
-const R9_PREP_CITIES = ['札幌市', '京都市', ...Object.keys(SIX_R9)];
+const R9_PREP_CITIES = ['札幌市', '京都市', '新潟市', ...Object.keys(SIX_R9)];
 function assertFormGuidance(text, city) {
-  assert.match(text, city === '札幌市' ? /2026\/11\/27確認/ : city === '京都市' ? /2026\/11\/28確認/ : SIX_R9[city] ? /2026\/12\/03確認/ : /2026\/11\/25確認/);
+  assert.match(text, city === '札幌市' ? /2026\/11\/27確認/ : city === '京都市' ? /2026\/11\/28確認/ : city === '新潟市' || SIX_R9[city] ? /2026\/12\/03確認/ : /2026\/11\/25確認/);
   assert.doesNotMatch(text, /公開を確認できていません|提出準備完了|令和9年度の様式を使えます/);
   if (city === '大阪市') {
     assert.match(text, /令和9年度は、市が現在掲載している申告用紙を使います。手引と記入方法を確認できます/);
     assert.doesNotMatch(text, /使えるか確認中|年度欄は空欄|令和8年度|令和9年度用を確認中|旧用紙|どの用紙でも|令和10/);
+  } else if (city === '新潟市') {
+    assert.ok(text.includes(NIIGATA_R9.notice));
+    assert.doesNotMatch(text, /使えるか確認中|年度欄は空欄|令和8年度|旧用紙|どの用紙でも|使えます|令和10|2026\/11\/25確認/);
   } else if (SIX_R9[city]) {
     assert.match(text, /令和9年度の手引と、市が掲載している申告用紙を確認できます/);
     assert.doesNotMatch(text, /使えるか確認中|年度欄は空欄|令和8年度|旧用紙|どの用紙でも|使えます|令和10/);
@@ -135,6 +138,16 @@ const STAGE3 = ['新潟市', '静岡市', '浜松市'].map((city) => {
 });
 assert.deepEqual(STAGE3.map((c) => c.wards.length), [8, 3, 3]);
 assert.equal(STAGE3[0].phone, '025-226-2277');
+// 新潟市の様式案内の遷移先は令和9年度の市の案内ページ（2026-12-03確認）。窓口の公式URL（電子申請）とは別。DBの窓口値は変更しない。
+const NIIGATA_R9 = {
+  form: 'https://www.city.niigata.lg.jp/kurashi/zei/siraberu/koteishisan/sinkoku.html',
+  pdf: 'https://www.city.niigata.lg.jp/kurashi/zei/siraberu/koteishisan/sinkoku.files/2027TEBIKIZENTAI.pdf.pdf',
+  pdfLabel: '令和9年度手引 10・11・18・22ページ（PDF・別タブ）',
+  notice: '令和9年度の手引を確認できます。申告用紙は市の案内から入手してください（2026/12/03確認）。',
+  items: [/一般方式の初回は申告書と全資産の明細.*翌年以降は増減・訂正/, /電算申告は評価額等を計算し、毎年、申告書と全資産明細.*増減明細も提出できれば添付/, /特例の初回申告は、特例適用申告書と必要な添付書類/, /控えのコピーが使える案内は修正申告用です。翌年度の申告に使えるという意味ではありません/],
+};
+STAGE3[0].formUrl = NIIGATA_R9.form;
+assert.notEqual(STAGE3[0].formUrl, STAGE3[0].url);
 assert.deepEqual(STAGE3[2].wards.map((w) => w[1]), ['中央区', '浜名区', '天竜区']);
 // 第4弾（名古屋市・京都市・大阪市）：窓口・URLは第4弾SQLパッチ、区コード・区名は公開マスタSQLから読む（別ファイルの独立期待値）。
 // 名古屋のみ様式案内URLが公式ページと別。京都・大阪は同じで正しい。
@@ -540,6 +553,49 @@ try {
       }
     }
     assert.equal(sixWards, 63);
+    // 新潟8区：R9案内・既存4条件・修正申告用の注意・正確なR9 PDF・出典ページ・安全なリンク。
+    {
+      const codes = await sel.locator('optgroup[label="新潟市"] option').evaluateAll((os) => os.map((o) => o.value));
+      assert.deepEqual(codes, ['151017', '151025', '151033', '151041', '151050', '151068', '151076', '151084']);
+      await sel.selectOption('401331');
+      for (const [i, code] of codes.entries()) {
+        await sel.selectOption(code);
+        const tt = await res.innerText();
+        assertFormGuidance(tt, '新潟市');
+        const fl = w1.getByTestId('asset-destination-form-notice').getByRole('link', { name: /様式と記入方法を確認/ });
+        assert.equal(await fl.getAttribute('href'), NIIGATA_R9.form, code);
+        assert.equal(await fl.getAttribute('target'), '_blank'); assert.match(await fl.getAttribute('rel'), /noopener/);
+        if (i === 0) assert.equal(await w1.getByTestId('asset-form-preparation').evaluate((d) => d.open), false, 'niigata closed after city change');
+        const prep = await openPrep();
+        const pt = await prep.innerText();
+        assert.match(pt, /一般方式・電算処理方式で用意する書類/, code);
+        assert.equal(await prep.locator('li').count(), 4, code);
+        for (const re of NIIGATA_R9.items) assert.match(pt, re, code);
+        assert.match(pt, /令和9年度の手引に基づく案内です。/);
+        assert.ok(pt.includes('手引：10・11・18・22ページ（2026/12/03確認）'), code + ' pages/date');
+        assert.doesNotMatch(pt, /令和8年度|利用可否は確認中|旧用紙|どの用紙でも|使えます|Excel|令和10|農業|2026TEBIKI|11\/27/);
+        const links = prep.locator('a');
+        assert.equal(await links.count(), 1, code);
+        assert.equal(await links.getAttribute('href'), NIIGATA_R9.pdf);
+        assert.ok((await links.innerText()).includes(NIIGATA_R9.pdfLabel));
+        assert.equal(await links.getAttribute('target'), '_blank'); assert.match(await links.getAttribute('rel'), /noopener/);
+        assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), code + ' no horizontal scroll');
+        if (i === 0) await page.screenshot({ path: path.join(OUT, 'asset-r9-niigata-open-' + name + '.png'), fullPage: true });
+        assert.ok(tt.includes('古町ルフル3階') && tt.includes('025-226-2277'), code + ' office kept');
+        await closePrep();
+      }
+      // 同じ市の区移動では開閉が保持され、別の市へ切り替えると閉じて前の市の出典が残らない。
+      await sel.selectOption('151017'); await openPrep(); await sel.selectOption('151084');
+      assert.equal(await w1.getByTestId('asset-form-preparation').evaluate((d) => d.open), true, 'niigata same-city preserve');
+      assert.ok((await w1.getByTestId('asset-form-preparation').innerText()).includes('手引：10・11・18・22ページ'));
+      await sel.selectOption('221015');
+      const np = w1.getByTestId('asset-form-preparation');
+      assert.equal(await np.evaluate((d) => d.open), false, 'niigata->shizuoka closed');
+      for (const a of await np.locator('a').all()) assert.doesNotMatch(await a.getAttribute('href'), /niigata/);
+      assert.doesNotMatch(await res.innerText(), /新潟|古町|2027TEBIKI/);
+      await sel.selectOption('401331');
+    }
+    ok(name + ': Niigata 8 wards R9 notice/date, four conditions, amendment-only caveat, exact R9 PDF, pages, safe links, same-city preserve and cross-city reset');
     ok(`${name}: six cities all 63 wards R9 notice (12/03), conditions, page/date, single safe PDF link, no old-form/Excel/R10 claims, no overflow`);
     // 市をまたぐ切替では開いた条件が閉じ、前の市の内容・出典が残らない。
     for (const [from, to, fromPdf] of [['271209', '271420', 'R9shinkokunotebiki'], ['271420', '231011', 'r9shinkokutebiki'], ['231011', '221015', 'r9sinnkokunotebiki'], ['221015', '121011', 'reiwa9tebiki'], ['121011', '401064', 'r9syoukyakusisanntebiki'], ['401064', '271209', '000820838']]) {
@@ -568,8 +624,8 @@ try {
       if (/令和9年度の手引に基づく案内です/.test(all)) { r9Wards++; r9Cities.add(city); assert.ok(R9_PREP_CITIES.includes(city), city); }
       else { assert.match(all, /令和8年度の現行案内です。令和9年度への利用可否は確認中です。/); pendingWards++; pendingCities.add(city); assert.ok(!R9_PREP_CITIES.includes(city), city); }
     }
-    assert.deepEqual([prepCities.size, prepWards, r9Cities.size, r9Wards, pendingCities.size, pendingWards], [17, 144, 8, 84, 9, 60]);
-    ok(`${name}: 171 wards swept: conditions 17 cities/144 wards, R9 prep 8 cities/84 wards, pending prep 9 cities/60 wards`);
+    assert.deepEqual([prepCities.size, prepWards, r9Cities.size, r9Wards, pendingCities.size, pendingWards], [17, 144, 9, 92, 8, 52]);
+    ok(`${name}: 171 wards swept: conditions 17 cities/144 wards, R9 prep 9 cities/92 wards, pending prep 8 cities/52 wards`);
     await sel.selectOption('271209');
     await sel.selectOption('231100');
     assert.match(await res.innerText(), /金山市税事務所/); assert.doesNotMatch(await res.innerText(), /船場|京都/);
@@ -658,7 +714,7 @@ try {
         assert.doesNotMatch(text, /令和8年度|利用可否は確認中|旧用紙.*使えます/);
         assert.equal(await details.locator('a').getAttribute('href'), 'https://www.city.kyoto.lg.jp/gyozai/cmsfiles/contents/0000052/52941/09tebiki02.pdf');
         assert.match(text, /2026\/11\/28確認/);
-      } else if (SIX_R9[city]) {
+      } else if (city === '新潟市' || SIX_R9[city]) {
         assert.match(text, /令和9年度の手引に基づく案内/);
         assert.match(text, /2026\/12\/03確認/);
         assert.doesNotMatch(text, /令和8年度|利用可否は確認中|旧用紙.*使えます/);
