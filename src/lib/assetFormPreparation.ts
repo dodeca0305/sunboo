@@ -167,15 +167,16 @@ export const ASSET_FORM_PREPARATION: Readonly<Record<string, AssetFormPreparatio
         "特例の初回申告は、特例適用申告書と必要な添付書類を用意します。",
         "控えのコピーが使える案内は修正申告用です。翌年度の申告に使えるという意味ではありません。"
     ],
-    "sourceUrl": "https://www.city.niigata.lg.jp/kurashi/zei/siraberu/koteishisan/sinkoku.files/2026TEBIKIZENTAI.pdf",
+    "sourceUrl": "https://www.city.niigata.lg.jp/kurashi/zei/siraberu/koteishisan/sinkoku.files/2027TEBIKIZENTAI.pdf.pdf",
     "sourcePages": "10・11・18・22ページ",
-    "checkedOn": "2026/11/27",
+    "checkedOn": "2026/12/03",
     "sourceLinks": [
         {
-            "label": "手引 10・11・18・22ページ（PDF・別タブ）",
-            "url": "https://www.city.niigata.lg.jp/kurashi/zei/siraberu/koteishisan/sinkoku.files/2026TEBIKIZENTAI.pdf"
+            "label": "令和9年度手引 10・11・18・22ページ（PDF・別タブ）",
+            "url": "https://www.city.niigata.lg.jp/kurashi/zei/siraberu/koteishisan/sinkoku.files/2027TEBIKIZENTAI.pdf.pdf"
         }
-    ]
+    ],
+    "yearNotice": "令和9年度の手引に基づく案内です。"
 },
   堺市: {
     "scope": "一般申告・電算処理で用意する書類",

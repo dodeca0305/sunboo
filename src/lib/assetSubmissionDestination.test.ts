@@ -36,6 +36,7 @@ function expectedFormText(city: string): string {
     大阪市: '令和9年度は、市が現在掲載している申告用紙を使います。手引と記入方法を確認できます（2026/12/03確認）。',
     岡山市: 'Excelには年度「8」が入力済みです。令和9年度の利用方法を確認中です（2026/11/25確認）。',
     京都市: '令和9年度の手引と、市が掲載している申告用紙を確認できます（2026/11/28確認）。',
+    新潟市: '令和9年度の手引を確認できます。申告用紙は市の案内から入手してください（2026/12/03確認）。',
   };
   if (SIX_R9_CITIES.includes(city) && city !== '大阪市') return '令和9年度の手引と、市が掲載している申告用紙を確認できます（2026/12/03確認）。';
   return notices[city] ?? '年度欄は空欄です。令和9年度に使えるか確認中です（2026/11/25確認）。';
@@ -430,7 +431,7 @@ test('第3弾3市14区：正確な6桁コードで窓口・電話・注記・R9�
       assert.equal(d.officialUrl, c.url);
       assert.equal(d.sourceCheckedOn, '2026-11-19');
       assert.equal(d.note, c.note);
-      assert.deepEqual(d.formNotice, { text: expectedFormText(c.city), actionLabel: '様式と記入方法を確認', url: c.url });
+      assert.deepEqual(d.formNotice, { text: expectedFormText(c.city), actionLabel: '様式と記入方法を確認', url: c.city === '新潟市' ? 'https://www.city.niigata.lg.jp/kurashi/zei/siraberu/koteishisan/sinkoku.html' : c.url });
       assert.doesNotMatch(JSON.stringify({ ...d, formPreparation: undefined }), /期限|締切|1月31日|税率|免税点|未公開|\.pdf|2266|令和8/);
     }
   }
@@ -861,12 +862,11 @@ test('札幌追加後も既存19市161区の様式案内を除く窓口値が不
   const codes=ASSET_CITY_GROUPS.slice(0,19).flatMap(g=>g.wards.map(w=>w.code));assert.equal(codes.length,161);
   assert.equal(createHash('sha256').update(JSON.stringify(codes.map(c=>[c,officeSnapshot(c)]))).digest('hex'),'d8c5fa1013a0e88b6a52ed1f067cc3a4847e22248555ac7851e37607aaa39831');
 });
-// 6市R9更新の前（基点13baeab）に、6市以外14市108区の全出力（窓口・様式案内・条件・発送変更）から算出した値。
-test('6市R9更新後も、6市以外14市108区の出力は基点と完全に同じ', () => {
-  const codes = ASSET_CITY_GROUPS.filter((g) => !SIX_R9_CITIES.includes(g.cityLabel)).flatMap((g) => g.wards.map((w) => w.code));
-  assert.equal(codes.length, 108);
-  assert.equal(createHash('sha256').update(JSON.stringify(codes.map((c) => [c, lookupAssetSubmissionDestination(c)]))).digest('hex'),
-    'f210c8af0b2735162c2d249b5b6ed8b768ff0c52068120b36b8ca7d614ff3921');
+// 基点5f62dfaの変更前lookup出力から独立算出。新潟以外19市163区の全案内を比較する。
+test('新潟市R9更新後も、他19市163区の全出力は基点と完全に同じ', () => {
+  const codes = ASSET_CITY_GROUPS.filter((g) => g.cityLabel !== '新潟市').flatMap((g) => g.wards.map((w) => w.code));
+  assert.equal(codes.length, 163);
+  assert.equal(createHash('sha256').update(JSON.stringify(codes.map((c) => [c, lookupAssetSubmissionDestination(c)]))).digest('hex'), '5eac46bc8b7bc88e7ecac5ce328f2ba18b9071e957b7eeb3e2ea68b128736ee2');
 });
 // 基点13baeabの全20市171区の窓口値（様式案内・条件・発送変更を除く）。
 test('6市R9更新後も、全171区の窓口値は基点と完全に同じ', () => {

@@ -294,7 +294,7 @@ const NIIGATA_DESTINATION = {
   officialUrl: NIIGATA_URL,
   sourceCheckedOn: '2026-11-19',
   note: '資産がある区ごとに書類を用意し、この提出先へ出します。区役所・出張所では受け付けていません。',
-  formNotice: { text: BLANK_YEAR_FORM_NOTICE, actionLabel: FORM_ACTION, url: NIIGATA_URL },
+  formNotice: { text: '令和9年度の手引を確認できます。申告用紙は市の案内から入手してください（2026/12/03確認）。', actionLabel: FORM_ACTION, url: 'https://www.city.niigata.lg.jp/kurashi/zei/siraberu/koteishisan/sinkoku.html' },
 } as const;
 
 const SHIZUOKA_DESTINATION = {
