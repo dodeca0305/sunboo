@@ -26,15 +26,18 @@ import {
   lookupAssetSubmissionDestination,
 } from './assetSubmissionDestination.ts';
 
+// 2026-12-03にR9手引・掲載用紙を確認した6市（63区）。
+const SIX_R9_CITIES = ['北九州市', '千葉市', '静岡市', '名古屋市', '大阪市', '堺市'];
 // 年度を入力する現行様式と、対象年度への適用確認を区別する。
 function expectedFormText(city: string): string {
   const notices: Record<string, string> = {
     仙台市: '申告書が届いていなければ、市の入手案内を確認してください。令和9年度の案内は確認中です（2026/11/25確認）。',
     横浜市: '現行の申告書・明細書で準備できます。令和9年度の手引は確認中です（2026/11/25確認）。',
-    大阪市: '様式に令和8年度の記載があります。令和9年度用を確認中です（2026/11/25確認）。',
+    大阪市: '令和9年度は、市が現在掲載している申告用紙を使います。手引と記入方法を確認できます（2026/12/03確認）。',
     岡山市: 'Excelには年度「8」が入力済みです。令和9年度の利用方法を確認中です（2026/11/25確認）。',
     京都市: '令和9年度の手引と、市が掲載している申告用紙を確認できます（2026/11/28確認）。',
   };
+  if (SIX_R9_CITIES.includes(city) && city !== '大阪市') return '令和9年度の手引と、市が掲載している申告用紙を確認できます（2026/12/03確認）。';
   return notices[city] ?? '年度欄は空欄です。令和9年度に使えるか確認中です（2026/11/25確認）。';
 }
 // 窓口の回帰確認から、今回更新対象の様式案内だけを除く。
@@ -356,7 +359,7 @@ test('公開マスタSQLの区コードと一致（ミラー文言だけに頼�
   }
 });
 
-test('既存：福岡・北九州の窓口確認日は維持し、様式確認日は11/25', () => {
+test('既存：福岡・北九州の窓口確認日は維持し、様式確認日は福岡11/25・北九州12/03', () => {
   const f = lookupAssetSubmissionDestination('401331');
   assert.ok(f);
   assert.equal(f.sourceCheckedOn, '2026-11-16');
@@ -365,7 +368,7 @@ test('既存：福岡・北九州の窓口確認日は維持し、様式確認�
   const k = lookupAssetSubmissionDestination('401099');
   assert.ok(k?.formNotice);
   assert.equal(k.sourceCheckedOn, '2026-11-18');
-  assert.match(k.formNotice.text, /11\/25確認/);
+  assert.match(k.formNotice.text, /2026\/12\/03確認/);
 });
 
 test('不正・空・会社所在地・他市は第1弾でもnull（市単位の集約や部分一致なし）', () => {
@@ -858,12 +861,67 @@ test('札幌追加後も既存19市161区の様式案内を除く窓口値が不
   const codes=ASSET_CITY_GROUPS.slice(0,19).flatMap(g=>g.wards.map(w=>w.code));assert.equal(codes.length,161);
   assert.equal(createHash('sha256').update(JSON.stringify(codes.map(c=>[c,officeSnapshot(c)]))).digest('hex'),'d8c5fa1013a0e88b6a52ed1f067cc3a4847e22248555ac7851e37607aaa39831');
 });
-// 京都R9更新の前（基点119e3ec）に、京都以外19市160区の全出力（窓口・様式案内・条件・発送変更）から算出した値。
-test('京都R9更新後も、京都以外19市160区の出力は基点と完全に同じ', () => {
-  const codes = ASSET_CITY_GROUPS.filter((g) => g.cityLabel !== '京都市').flatMap((g) => g.wards.map((w) => w.code));
-  assert.equal(codes.length, 160);
+// 6市R9更新の前（基点13baeab）に、6市以外14市108区の全出力（窓口・様式案内・条件・発送変更）から算出した値。
+test('6市R9更新後も、6市以外14市108区の出力は基点と完全に同じ', () => {
+  const codes = ASSET_CITY_GROUPS.filter((g) => !SIX_R9_CITIES.includes(g.cityLabel)).flatMap((g) => g.wards.map((w) => w.code));
+  assert.equal(codes.length, 108);
   assert.equal(createHash('sha256').update(JSON.stringify(codes.map((c) => [c, lookupAssetSubmissionDestination(c)]))).digest('hex'),
-    '13f8dfe8df9bcb242fd7047d6f13ca9d8bf7557fc6318abfe35c85e77ff6fc47');
+    'f210c8af0b2735162c2d249b5b6ed8b768ff0c52068120b36b8ca7d614ff3921');
+});
+// 基点13baeabの全20市171区の窓口値（様式案内・条件・発送変更を除く）。
+test('6市R9更新後も、全171区の窓口値は基点と完全に同じ', () => {
+  const codes = ASSET_CITY_GROUPS.flatMap((g) => g.wards.map((w) => w.code));
+  assert.equal(codes.length, 171);
+  assert.equal(createHash('sha256').update(JSON.stringify(codes.map((c) => [c, officeSnapshot(c)]))).digest('hex'),
+    '1501a65230a2cce4ab47dcafbd8e5d23ebf309982ac7e2d500caf054f81cc26c');
+});
+test('6市63区：R9の用紙案内・出典・確認日を返し、手元の旧用紙の一般的な利用可やExcelの年度確認は示さない', () => {
+  const urls: Record<string, [string, string]> = {
+    北九州市: ['https://www.city.kitakyushu.lg.jp/contents/division260list.html', 'https://www.city.kitakyushu.lg.jp/files/000820838.pdf'],
+    千葉市: ['https://www.city.chiba.jp/zaiseikyoku/zeimu/tobushizei/hojin/syoukyakushisan.html', 'https://www.city.chiba.jp/zaiseikyoku/zeimu/tobushizei/hojin/documents/r9syoukyakusisanntebiki.pdf'],
+    静岡市: ['https://www.city.shizuoka.lg.jp/shinsei/s5724/p2536.html', 'https://www.city.shizuoka.lg.jp/documents/49644/reiwa9tebiki.pdf'],
+    名古屋市: ['https://www.city.nagoya.jp/kurashi/zeikin/1037356/1011931/1011953/1011956.html', 'https://www.city.nagoya.jp/_res/projects/default_project/_page_/001/011/956/r9sinnkokunotebiki.pdf'],
+    大阪市: ['https://www.city.osaka.lg.jp/zaisei/page/0000006293.html', 'https://www.city.osaka.lg.jp/zaisei/cmsfiles/contents/0000004/4501/R9shinkokunotebiki.pdf'],
+    堺市: ['https://www.city.sakai.lg.jp/benri/download/download_shimin/mokuteki/kurashi/zeikin/koteishisan/syoukyakushishanshinkoku.html', 'https://www.city.sakai.lg.jp/benri/download/download_shimin/mokuteki/kurashi/zeikin/koteishisan/syoukyakushishanshinkoku.files/r9shinkokutebiki.pdf'],
+  };
+  const pages: Record<string, string> = { 北九州市: '9ページ', 千葉市: '7ページ', 静岡市: '13～14ページ', 名古屋市: '11ページ', 大阪市: '7～8ページ', 堺市: '10～11ページ' };
+  let count = 0;
+  for (const g of ASSET_CITY_GROUPS) {
+    if (!SIX_R9_CITIES.includes(g.cityLabel)) continue;
+    for (const w of g.wards) {
+      count++;
+      const d = lookupAssetSubmissionDestination(w.code)!;
+      assert.deepEqual(d.formNotice, { text: expectedFormText(g.cityLabel), actionLabel: '様式と記入方法を確認', url: urls[g.cityLabel][0] });
+      const p = d.formPreparation!;
+      assert.equal(p.sourceUrl, urls[g.cityLabel][1]);
+      assert.equal(p.sourcePages, pages[g.cityLabel]);
+      assert.equal(p.checkedOn, '2026/12/03');
+      assert.equal(p.yearNotice, '令和9年度の手引に基づく案内です。');
+      if (g.cityLabel === '堺市') assert.deepEqual(p.sourceLinks, [{ label: '手引 10・11ページ（PDF・別タブ）', url: urls['堺市'][1] }]);
+      else assert.equal(p.sourceLinks, undefined, g.cityLabel);
+      assert.doesNotMatch(JSON.stringify({ formNotice: d.formNotice, formPreparation: p }), /確認中|年度欄は空欄|令和8|R8|r08|reiwa8|r8sinn|旧用紙|以前の用紙|どの用紙でも|使えます|提出準備完了|Excel|令和10/);
+    }
+  }
+  assert.equal(count, 63);
+});
+// 基点13baeabの既存5市の scope/items（[市, scope, items]）。出典・確認日・年度案内だけを更新する。
+test('既存5市（北九州・千葉・静岡・名古屋・堺）の条件文は基点とバイト一致', () => {
+  const five = ['北九州市', '千葉市', '静岡市', '名古屋市', '堺市'].map((city) => {
+    const p = lookupAssetSubmissionDestination(ASSET_CITY_GROUPS.find((g) => g.cityLabel === city)!.wards[0].code)!.formPreparation!;
+    return [city, p.scope, p.items];
+  });
+  assert.equal(createHash('sha256').update(JSON.stringify(five)).digest('hex'), '54fe01dd762c2fda71349d463b7b5def46cf2d45ff24cee084c6ad30282cd95e');
+});
+test('大阪24区：R9手引7～8ページの書類と添付条件を新たに案内する', () => {
+  for (const w of OSAKA_WARDS) {
+    const p = lookupAssetSubmissionDestination(w.code)!.formPreparation!;
+    assert.equal(p.scope, '一般申告・電算処理で用意する書類');
+    assert.equal(p.items.length, 3);
+    assert.match(p.items[0], /ハガキが届いている場合.*申告書に添付/);
+    assert.match(p.items[1], /A4横.*第26号様式.*所有者コード.*取得価額.*評価額.*課税標準額.*全資産明細/);
+    assert.match(p.items[2], /電算申告で特例・増加償却・海外分の課税対象資産.*手引8ページ.*集計表・証明書類・別途計算書/);
+    assert.doesNotMatch(p.items[2], /海外の非課税/);
+  }
 });
 test('京都11区：窓口値は維持し、R9手引・用紙の確認日と既存2条件を返す', () => {
   const kyoto = STAGE4.find((c) => c.city === '京都市')!;
@@ -887,7 +945,7 @@ test('札幌：近似コード・欠番・空白・数値は未対応', () => {
 });
 
 
-test('千葉6区だけR8 eLTAX区分別のR9発送変更を案内し、用紙利用可とはしない', () => {
+test('千葉6区だけR8 eLTAX区分別のR9発送変更を案内し、用紙案内とは別の折り畳みとして扱う', () => {
   let count = 0;
   for (const group of ASSET_CITY_GROUPS) for (const ward of group.wards) {
     const d = lookupAssetSubmissionDestination(ward.code)!;
@@ -900,13 +958,15 @@ test('千葉6区だけR8 eLTAX区分別のR9発送変更を案内し、用紙利
     assert.match(notice.scope, /令和8年度.*eLTAX/);
     assert.match(notice.items[0], /増加資産／減少資産申告.*一般方式.*氏名・住所.*申告書.*または.*ハガキ/);
     assert.match(notice.items[1], /全資産申告（電算処理分）.*電算処理方式.*償却資産申告のお知らせ/);
-    assert.match(notice.caveat, /発送書類の変更.*令和9年度に使う用紙と添付は確認中/);
-    assert.doesNotMatch(JSON.stringify(notice), /申告不要|旧用紙.*使えます|利用できます|令和9年度の手引に基づく/);
+    assert.equal(notice.items.length, 2);
+    assert.equal(notice.caveat, '発送書類の変更案内です。令和9年度の用紙・添付は、この画面の用紙案内と市の最新手引で確認してください。');
+    assert.doesNotMatch(JSON.stringify(notice), /確認中|申告不要|旧用紙.*使えます|利用できます|令和9年度の手引に基づく/);
     assert.equal(notice.sourceUrl, 'https://www.city.chiba.jp/zaiseikyoku/zeimu/kazeikanri/documents/leaflet.pdf');
     assert.equal(notice.sourcePages, '3ページ');
     assert.equal(notice.checkedOn, '2026/11/27');
     assert.equal(d.formNotice!.text, expectedFormText('千葉市'));
-    assert.equal(d.formPreparation!.yearNotice, undefined);
+    assert.equal(d.formPreparation!.yearNotice, '令和9年度の手引に基づく案内です。');
+    assert.notEqual(notice.sourceUrl, d.formPreparation!.sourceUrl);
     assert.equal(d.sourceCheckedOn, '2026-11-19');
   }
   assert.equal(count, 6);

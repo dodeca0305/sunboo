@@ -66,7 +66,9 @@ const FORM_ACTION = '様式と記入方法を確認';
 const BLANK_YEAR_FORM_NOTICE = '年度欄は空欄です。令和9年度に使えるか確認中です（2026/11/25確認）。';
 const SENDAI_FORM_NOTICE = '申告書が届いていなければ、市の入手案内を確認してください。令和9年度の案内は確認中です（2026/11/25確認）。';
 const YOKOHAMA_FORM_NOTICE = '現行の申告書・明細書で準備できます。令和9年度の手引は確認中です（2026/11/25確認）。';
-const OSAKA_FORM_NOTICE = '様式に令和8年度の記載があります。令和9年度用を確認中です（2026/11/25確認）。';
+// 2026-12-03：北九州・千葉・静岡・名古屋・大阪・堺のR9手引と掲載用紙を確認（docs/research/2026-12-03-six-cities-r9-asset-form-guidance.md）。
+const R9_FORM_NOTICE = '令和9年度の手引と、市が掲載している申告用紙を確認できます（2026/12/03確認）。';
+const OSAKA_R9_FORM_NOTICE = '令和9年度は、市が現在掲載している申告用紙を使います。手引と記入方法を確認できます（2026/12/03確認）。';
 const OKAYAMA_FORM_NOTICE = 'Excelには年度「8」が入力済みです。令和9年度の利用方法を確認中です（2026/11/25確認）。';
 
 const FUKUOKA_DESTINATION = {
@@ -90,7 +92,7 @@ const KITAKYUSHU_DESTINATION = {
   officialUrl: 'https://www.city.kitakyushu.lg.jp/contents/924_00364.html',
   sourceCheckedOn: '2026-11-18',
   note: '資産の所在地の区ごとの書類を用意し、同じ提出先へ出します。',
-  formNotice: { text: BLANK_YEAR_FORM_NOTICE, actionLabel: FORM_ACTION, url: 'https://www.city.kitakyushu.lg.jp/contents/division260list.html' },
+  formNotice: { text: R9_FORM_NOTICE, actionLabel: FORM_ACTION, url: 'https://www.city.kitakyushu.lg.jp/contents/division260list.html' },
 } as const;
 
 // 第1弾の3市（コードと区名は公開マスタ migration_designated_cities_geography.sql と一致）。
@@ -164,7 +166,7 @@ const CHIBA_DESTINATION = {
   officialUrl: CHIBA_URL,
   sourceCheckedOn: '2026-11-19',
   note: STAGE1_NOTE,
-  formNotice: { text: BLANK_YEAR_FORM_NOTICE, actionLabel: FORM_ACTION, url: CHIBA_URL },
+  formNotice: { text: R9_FORM_NOTICE, actionLabel: FORM_ACTION, url: CHIBA_URL },
   mailingNotice: {
     title: '令和9年度から届く書類の変更を見る',
     scope: '令和8年度にeLTAXで申告した方へ',
@@ -172,7 +174,7 @@ const CHIBA_DESTINATION = {
       '「（修正）増加資産／減少資産申告」を選んだ方：一般方式となり、氏名・住所入りの申告書、または案内ハガキが届きます。',
       '「（修正）全資産申告（電算処理分）」を選んだ方：電算処理方式となり、「償却資産申告のお知らせ」のハガキが届きます。',
     ],
-    caveat: '発送書類の変更案内です。令和9年度に使う用紙と添付は確認中です。市の最新案内で確認してください。',
+    caveat: '発送書類の変更案内です。令和9年度の用紙・添付は、この画面の用紙案内と市の最新手引で確認してください。',
     sourceUrl: 'https://www.city.chiba.jp/zaiseikyoku/zeimu/kazeikanri/documents/leaflet.pdf',
     sourcePages: '3ページ',
     checkedOn: '2026/11/27',
@@ -304,7 +306,7 @@ const SHIZUOKA_DESTINATION = {
   officialUrl: SHIZUOKA_URL,
   sourceCheckedOn: '2026-11-19',
   note: STAGE1_NOTE,
-  formNotice: { text: BLANK_YEAR_FORM_NOTICE, actionLabel: FORM_ACTION, url: SHIZUOKA_URL },
+  formNotice: { text: R9_FORM_NOTICE, actionLabel: FORM_ACTION, url: SHIZUOKA_URL },
 } as const;
 
 const HAMAMATSU_DESTINATION = {
@@ -396,7 +398,7 @@ const NAGOYA_DESTINATION = {
   officialUrl: NAGOYA_URL,
   sourceCheckedOn: '2026-11-19',
   note: '資産がある区ごとに書類を用意し、金山市税事務所へ出します。2026年4月から全区の窓口が集約されています。',
-  formNotice: { text: BLANK_YEAR_FORM_NOTICE, actionLabel: FORM_ACTION, url: NAGOYA_FORM_URL },
+  formNotice: { text: R9_FORM_NOTICE, actionLabel: FORM_ACTION, url: NAGOYA_FORM_URL },
 } as const;
 
 const KYOTO_DESTINATION = {
@@ -421,7 +423,7 @@ const OSAKA_DESTINATION = {
   officialUrl: OSAKA_URL,
   sourceCheckedOn: '2026-11-19',
   note: '資産がある区ごとに書類を用意し、郵送はこの提出先へ出します。区役所では受け付けていません。',
-  formNotice: { text: OSAKA_FORM_NOTICE, actionLabel: FORM_ACTION, url: OSAKA_URL },
+  formNotice: { text: OSAKA_R9_FORM_NOTICE, actionLabel: FORM_ACTION, url: OSAKA_URL },
 } as const;
 
 // 第5弾の3市（コードと区名は公開マスタ migration_designated_cities_geography.sql と一致、大阪府・兵庫県・岡山県）。
@@ -471,7 +473,7 @@ const SAKAI_DESTINATION = {
   officialUrl: SAKAI_URL,
   sourceCheckedOn: '2026-11-20',
   note: '資産がある区ごとに書類を用意し、郵送はこの提出先へ出します。持参は各区の市税の窓口でも受け付けています。',
-  formNotice: { text: BLANK_YEAR_FORM_NOTICE, actionLabel: FORM_ACTION, url: SAKAI_FORM_URL },
+  formNotice: { text: R9_FORM_NOTICE, actionLabel: FORM_ACTION, url: SAKAI_FORM_URL },
 } as const;
 
 const KOBE_DESTINATION = {

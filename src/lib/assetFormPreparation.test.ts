@@ -2,8 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ASSET_CITY_GROUPS, lookupAssetSubmissionDestination } from './assetSubmissionDestination.ts';
 
-test('確認済み16市の全区だけに利用条件を出し、残る市へ代用しない', () => {
-  const cities = ['福岡市', '北九州市', 'さいたま市', '千葉市', '静岡市', '浜松市', '名古屋市', '京都市', '神戸市', '札幌市', '川崎市', '相模原市', '新潟市', '堺市', '広島市', '熊本市'];
+// R9手引に基づく年度案内を出す8市（札幌・京都＋2026-12-03確認の6市）。
+const R9_CITIES = ['札幌市', '京都市', '北九州市', '千葉市', '静岡市', '名古屋市', '大阪市', '堺市'];
+
+test('確認済み17市の全区だけに利用条件を出し、残る市へ代用しない', () => {
+  const cities = ['福岡市', '北九州市', 'さいたま市', '千葉市', '静岡市', '浜松市', '名古屋市', '京都市', '大阪市', '神戸市', '札幌市', '川崎市', '相模原市', '新潟市', '堺市', '広島市', '熊本市'];
   let covered = 0;
   for (const group of ASSET_CITY_GROUPS) for (const ward of group.wards) {
     const d = lookupAssetSubmissionDestination(ward.code)!;
@@ -12,11 +15,12 @@ test('確認済み16市の全区だけに利用条件を出し、残る市へ代
     covered++;
     assert.match(d.formPreparation.sourceUrl, /^https:\/\/www\.city\.[^/]+\/.+\.pdf$/);
     assert.match(d.formPreparation.sourcePages, /ページ/);
-    if (group.cityLabel === '札幌市' || group.cityLabel === '京都市') assert.match(d.formNotice!.text, /令和9年度の手引.*申告用紙を確認できます/);
+    if (group.cityLabel === '大阪市') assert.match(d.formNotice!.text, /令和9年度は、市が現在掲載している申告用紙を使います/);
+    else if (R9_CITIES.includes(group.cityLabel)) assert.match(d.formNotice!.text, /令和9年度の手引.*申告用紙を確認できます/);
     else assert.match(d.formNotice!.text, /令和9年度に使えるか確認中/);
     assert.doesNotMatch(JSON.stringify(d.formPreparation), /令和9年度.*使えます|提出準備完了/);
   }
-  assert.equal(covered, 120);
+  assert.equal(covered, 144);
   assert.equal(lookupAssetSubmissionDestination('other'), null);
 });
 
@@ -46,7 +50,8 @@ test('残り6市は必須とお願いを分け、独自用紙の許可を一般�
   assert.match(get('271411').items.join(''), /電算申告で特例・非課税.*可能な限り/);
   for (const code of ['151017', '271411', '341011']) {
     assert.doesNotMatch(get(code).items.join(''), /独自用紙.*使えます|私製.*使用可/);
-    assert.equal(get(code).checkedOn, '2026/11/27');
+    // 堺は2026-12-03にR9手引で再確認（条件文は不変）。
+    assert.equal(get(code).checkedOn, code === '271411' ? '2026/12/03' : '2026/11/27');
   }
 });
 
@@ -68,9 +73,11 @@ test('広島の分割手引は複数の根拠へ案内し、同じPDFを重複�
 });
 
 
-test('札幌・京都のR9手引だけ年度案内を更新し、残る14市へ確認済みを広げない', () => {
+test('R9手引の年度案内は8市84区だけ、残る市へ確認済みを広げない', () => {
   let confirmed = 0;
   let kyoto = 0;
+  let r9 = 0;
+  let pendingPrep = 0;
   for (const group of ASSET_CITY_GROUPS) for (const ward of group.wards) {
     const d = lookupAssetSubmissionDestination(ward.code)!;
     if (group.cityLabel === '札幌市') {
@@ -101,11 +108,20 @@ test('札幌・京都のR9手引だけ年度案内を更新し、残る14市へ�
       });
       // 掲載中の用紙と任意の旧用紙を区別し、旧用紙の一般的な利用可を示さない。
       assert.doesNotMatch(JSON.stringify(d), /R8tebiki|令和8年度|旧用紙|以前の用紙|どの用紙でも|使えます|提出準備完了|確認中/);
+    } else if (R9_CITIES.includes(group.cityLabel)) {
+      assert.equal(d.formPreparation!.yearNotice, '令和9年度の手引に基づく案内です。', group.cityLabel);
+      assert.equal(d.formPreparation!.checkedOn, '2026/12/03', group.cityLabel);
     } else if (d.formPreparation) {
       assert.equal(d.formPreparation.yearNotice, undefined, group.cityLabel);
     }
+    if (d.formPreparation?.yearNotice) r9++;
+    else if (d.formPreparation) pendingPrep++;
     if (group.cityLabel !== '京都市') assert.doesNotMatch(JSON.stringify(d), /09tebiki02|2026\/11\/28/, group.cityLabel);
+    if (!R9_CITIES.includes(group.cityLabel)) assert.doesNotMatch(JSON.stringify(d), /2026\/12\/03/, group.cityLabel);
   }
   assert.equal(confirmed, 10);
   assert.equal(kyoto, 11);
+  // 札幌10＋京都11＋6市63＝84区、条件のある残り9市＝60区。
+  assert.equal(r9, 84);
+  assert.equal(pendingPrep, 60);
 });
