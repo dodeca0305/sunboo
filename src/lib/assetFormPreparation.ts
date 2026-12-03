@@ -28,6 +28,8 @@ export const ASSET_FORM_PREPARATION: Readonly<Record<string, AssetFormPreparatio
     ],
     sourceUrl: 'https://www.city.kitakyushu.lg.jp/files/000820838.pdf',
     sourcePages: '9ページ',
+    checkedOn: '2026/12/03',
+    yearNotice: '令和9年度の手引に基づく案内です。',
   },
   さいたま市: {
     scope: '全国統一様式・独自用紙を使う場合',
@@ -46,8 +48,10 @@ export const ASSET_FORM_PREPARATION: Readonly<Record<string, AssetFormPreparatio
       '区ごとの全資産明細を作り、資産の種類ごとに集計します。',
       '特例資産は特例率・課税標準額を記載し、複数ある場合は特例ごとの集計表も添付します。耐用年数を改正で変えた資産は、改正年と改正前の年数を記載します。',
     ],
-    sourceUrl: 'https://www.city.chiba.jp/zaiseikyoku/zeimu/tobushizei/hojin/documents/r08_sinnkokunotebiki.pdf',
+    sourceUrl: 'https://www.city.chiba.jp/zaiseikyoku/zeimu/tobushizei/hojin/documents/r9syoukyakusisanntebiki.pdf',
     sourcePages: '7ページ',
+    checkedOn: '2026/12/03',
+    yearNotice: '令和9年度の手引に基づく案内です。',
   },
   静岡市: {
     scope: '独自用紙・電算処理で申告する場合',
@@ -56,8 +60,10 @@ export const ASSET_FORM_PREPARATION: Readonly<Record<string, AssetFormPreparatio
       '電算申告は第26号様式の全項目を記入し、毎年、全資産の評価額と資産の種類ごとの合計を記載します。',
       '特例・非課税・増加償却・短縮耐用年数などがあれば、手引の該当書類も添付します。',
     ],
-    sourceUrl: 'https://www.city.shizuoka.lg.jp/documents/49644/reiwa8tebiki.pdf',
+    sourceUrl: 'https://www.city.shizuoka.lg.jp/documents/49644/reiwa9tebiki.pdf',
     sourcePages: '13～14ページ',
+    checkedOn: '2026/12/03',
+    yearNotice: '令和9年度の手引に基づく案内です。',
   },
   浜松市: {
     scope: '会計ソフト等で電算申告する場合',
@@ -75,8 +81,10 @@ export const ASSET_FORM_PREPARATION: Readonly<Record<string, AssetFormPreparatio
       '市から届いた申告書の所有者コードを、申告書の右上に転記します。',
       '市から届いた申告書に二次元コードがある場合は、その申告書も同封します。eLTAXの電子申告では同封不要です。',
     ],
-    sourceUrl: 'https://www.city.nagoya.jp/_res/projects/default_project/_page_/001/011/956/r8sinnkokunotebiki.pdf',
+    sourceUrl: 'https://www.city.nagoya.jp/_res/projects/default_project/_page_/001/011/956/r9sinnkokunotebiki.pdf',
     sourcePages: '11ページ',
+    checkedOn: '2026/12/03',
+    yearNotice: '令和9年度の手引に基づく案内です。',
   },
   京都市: {
     scope: '独自に作った用紙を使う場合',
@@ -176,16 +184,30 @@ export const ASSET_FORM_PREPARATION: Readonly<Record<string, AssetFormPreparatio
         "電算申告は所有者コードを記入し、毎年の全資産を区分して資産の種類ごとに集計します。",
         "電算申告で特例・非課税資産があれば条項別の集計表、新たに取得した該当資産は専用届出書と関係資料も用意します。増減明細も可能な限り添付します。"
     ],
-    "sourceUrl": "https://www.city.sakai.lg.jp/benri/download/download_shimin/mokuteki/kurashi/zeikin/koteishisan/syoukyakushishanshinkoku.files/R8shinkokunotebiki.pdf",
-    "sourcePages": "10・11ページ",
-    "checkedOn": "2026/11/27",
+    "sourceUrl": "https://www.city.sakai.lg.jp/benri/download/download_shimin/mokuteki/kurashi/zeikin/koteishisan/syoukyakushishanshinkoku.files/r9shinkokutebiki.pdf",
+    "sourcePages": "10～11ページ",
+    "checkedOn": "2026/12/03",
     "sourceLinks": [
         {
             "label": "手引 10・11ページ（PDF・別タブ）",
-            "url": "https://www.city.sakai.lg.jp/benri/download/download_shimin/mokuteki/kurashi/zeikin/koteishisan/syoukyakushishanshinkoku.files/R8shinkokunotebiki.pdf"
+            "url": "https://www.city.sakai.lg.jp/benri/download/download_shimin/mokuteki/kurashi/zeikin/koteishisan/syoukyakushishanshinkoku.files/r9shinkokutebiki.pdf"
         }
-    ]
+    ],
+    "yearNotice": "令和9年度の手引に基づく案内です。"
 },
+  // 2026-12-03追加。令和9年度の手引7～8ページ（PDF8～9枚目）で確認。手元の旧用紙の一般的な利用可は示さない。
+  大阪市: {
+    scope: '一般申告・電算処理で用意する書類',
+    items: [
+      '市から申告に関するハガキが届いている場合は、申告書に添付します。',
+      '電算申告はA4横の第26号様式で所有者コード・取得価額・評価額・課税標準額を記入し、毎年の全資産明細を用意します。',
+      '電算申告で特例・増加償却・海外分の課税対象資産などがある場合は、手引8ページの該当する集計表・証明書類・別途計算書を添付します。',
+    ],
+    sourceUrl: 'https://www.city.osaka.lg.jp/zaisei/cmsfiles/contents/0000004/4501/R9shinkokunotebiki.pdf',
+    sourcePages: '7～8ページ',
+    checkedOn: '2026/12/03',
+    yearNotice: '令和9年度の手引に基づく案内です。',
+  },
   広島市: {
     "scope": "市の様式で用意する書類・電算処理の条件",
     "items": [
