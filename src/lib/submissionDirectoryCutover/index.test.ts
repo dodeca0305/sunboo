@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { shouldUseCutoverResult, mergeOfficeOverlay } from './decision.ts';
+import { shouldUseCutoverResult, mergeOfficeOverlay, PHASE5_2_CUTOVER_TARGETS } from './decision.ts';
 import type { PublicOfficeView, ResolutionStatus } from '../submissionDirectory/index.ts';
 
 // ── Submission Directory Cutover のユニットテスト（Phase5-2）───────────────
@@ -158,4 +158,45 @@ test('13. 他の政令市・東京・各市の市役所コード・未知は対�
   for (const code of ['141003', '271004', '131130', '041009', '111007', '121002', '999999']) {
     assert.equal(shouldUse(code, MUNICIPAL_RESIDENT_TAX_RETURN_ID, 'resolved'), false, code);
   }
+});
+
+// ── 横浜市18区・川崎市7区・相模原市3区（法人市民税申告65のみ、2026-12-07追加）──────────
+
+const YOKOHAMA_CODES = [
+  '141011', '141020', '141038', '141046', '141054', '141062', '141071', '141089', '141097',
+  '141101', '141119', '141127', '141135', '141143', '141151', '141160', '141178', '141186',
+];
+const KAWASAKI_CODES = ['141313', '141321', '141330', '141348', '141356', '141364', '141372'];
+const SAGAMIHARA_CODES = ['141518', '141526', '141534'];
+const KANAGAWA_CODES = [...YOKOHAMA_CODES, ...KAWASAKI_CODES, ...SAGAMIHARA_CODES];
+
+test('14. 神奈川3市28区（横浜18・川崎7・相模原3）× 65 + resolved → 新結果採用、市ごとに独立した対象', () => {
+  assert.equal(new Set(KANAGAWA_CODES).size, 28);
+  for (const code of KANAGAWA_CODES) assert.equal(shouldUse(code, MUNICIPAL_RESIDENT_TAX_RETURN_ID, 'resolved'), true, code);
+  const t = PHASE5_2_CUTOVER_TARGETS.slice(6);
+  assert.deepEqual(t.map((x) => [x.cityLabel, [...x.municipalityCodes], [...x.procedureIds]]), [
+    ['横浜市', YOKOHAMA_CODES, [65]], ['川崎市', KAWASAKI_CODES, [65]], ['相模原市', SAGAMIHARA_CODES, [65]],
+  ]);
+  assert.equal(PHASE5_2_CUTOVER_TARGETS.length, 9);
+});
+
+test('15. 神奈川28区でも resolved 以外は旧結果維持、66/67/71は対象外', () => {
+  for (const code of KANAGAWA_CODES) {
+    for (const status of ['not_supported', 'multiple_candidates', 'insufficient_profile', 'requires_employee_address'] as const) {
+      assert.equal(shouldUse(code, MUNICIPAL_RESIDENT_TAX_RETURN_ID, status), false, code + '/' + status);
+    }
+    for (const id of [DEPRECIABLE_ASSET_TAX_RETURN_ID, SALARY_PAYMENT_REPORT_ID, 71]) assert.equal(shouldUse(code, id, 'resolved'), false, code + '/' + id);
+  }
+});
+
+test('16. 141始まりでも他の神奈川市町村や欠番は対象外', () => {
+  for (const code of ['141003', '142018', '141000', '141194', '141380', '141500', '141542', '141399', '131130']) {
+    assert.equal(shouldUse(code, MUNICIPAL_RESIDENT_TAX_RETURN_ID, 'resolved'), false, code);
+  }
+});
+
+test('17. 既存6市の定義は不変', () => {
+  assert.deepEqual(PHASE5_2_CUTOVER_TARGETS.slice(0, 6).map((x) => [x.cityLabel, x.municipalityCodes.length, [...x.procedureIds]]), [
+    ['札幌市', 10, [65, 66]], ['福岡市', 7, [65]], ['北九州市', 7, [65]], ['仙台市', 5, [65]], ['さいたま市', 10, [65]], ['千葉市', 6, [65]],
+  ]);
 });
