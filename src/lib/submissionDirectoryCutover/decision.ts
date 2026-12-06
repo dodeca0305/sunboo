@@ -40,6 +40,22 @@ const KITAKYUSHU_CITY_WARD_CODES = [
   '401013', '401030', '401056', '401064', '401072', '401081', '401099',
 ] as const;
 
+// 仙台市5区（法人市民税申告の提出先案内。2026-12-07追加、会社所在地に対する案内のみ）
+const SENDAI_CITY_WARD_CODES = [
+  '041017', '041025', '041033', '041041', '041050',
+] as const;
+
+// さいたま市10区（同上）
+const SAITAMA_CITY_WARD_CODES = [
+  '111015', '111023', '111031', '111040', '111058',
+  '111066', '111074', '111082', '111091', '111104',
+] as const;
+
+// 千葉市6区（同上）
+const CHIBA_CITY_WARD_CODES = [
+  '121011', '121029', '121037', '121045', '121053', '121061',
+] as const;
+
 // procedures.id（本番DBの実値、Phase3〜4のMigration・Resolver検証で一貫して使用）
 const MUNICIPAL_RESIDENT_TAX_RETURN_ID = 65; // 法人市民税申告
 const DEPRECIABLE_ASSET_TAX_RETURN_ID = 66; // 償却資産申告
@@ -62,6 +78,23 @@ export const PHASE5_2_CUTOVER_TARGETS: readonly CutoverTarget[] = [
   {
     cityLabel: '北九州市',
     municipalityCodes: KITAKYUSHU_CITY_WARD_CODES,
+    procedureIds: [MUNICIPAL_RESIDENT_TAX_RETURN_ID],
+  },
+  // 仙台市・さいたま市・千葉市: 法人市民税申告のみ（償却資産66/給与67/71は対象外のまま）。
+  // 新窓口データ（レビューSQL）が未投入の間はresolvedにならず、旧結果が維持される。
+  {
+    cityLabel: '仙台市',
+    municipalityCodes: SENDAI_CITY_WARD_CODES,
+    procedureIds: [MUNICIPAL_RESIDENT_TAX_RETURN_ID],
+  },
+  {
+    cityLabel: 'さいたま市',
+    municipalityCodes: SAITAMA_CITY_WARD_CODES,
+    procedureIds: [MUNICIPAL_RESIDENT_TAX_RETURN_ID],
+  },
+  {
+    cityLabel: '千葉市',
+    municipalityCodes: CHIBA_CITY_WARD_CODES,
     procedureIds: [MUNICIPAL_RESIDENT_TAX_RETURN_ID],
   },
 ];
