@@ -56,6 +56,17 @@ const CHIBA_CITY_WARD_CODES = [
   '121011', '121029', '121037', '121045', '121053', '121061',
 ] as const;
 
+// 横浜市18区・川崎市7区・相模原市3区（法人市民税申告のみ。2026-12-07追加）。
+// 3市とも先頭3桁が141で重なるため、接頭辞ではなく市ごとの正確なコード一覧で区別する。
+const YOKOHAMA_CITY_WARD_CODES = [
+  '141011', '141020', '141038', '141046', '141054', '141062', '141071', '141089', '141097',
+  '141101', '141119', '141127', '141135', '141143', '141151', '141160', '141178', '141186',
+] as const;
+const KAWASAKI_CITY_WARD_CODES = [
+  '141313', '141321', '141330', '141348', '141356', '141364', '141372',
+] as const;
+const SAGAMIHARA_CITY_WARD_CODES = ['141518', '141526', '141534'] as const;
+
 // procedures.id（本番DBの実値、Phase3〜4のMigration・Resolver検証で一貫して使用）
 const MUNICIPAL_RESIDENT_TAX_RETURN_ID = 65; // 法人市民税申告
 const DEPRECIABLE_ASSET_TAX_RETURN_ID = 66; // 償却資産申告
@@ -97,6 +108,10 @@ export const PHASE5_2_CUTOVER_TARGETS: readonly CutoverTarget[] = [
     municipalityCodes: CHIBA_CITY_WARD_CODES,
     procedureIds: [MUNICIPAL_RESIDENT_TAX_RETURN_ID],
   },
+  // 横浜市・川崎市・相模原市: 法人市民税申告のみ（66/67/71は対象外のまま）。
+  { cityLabel: '横浜市', municipalityCodes: YOKOHAMA_CITY_WARD_CODES, procedureIds: [MUNICIPAL_RESIDENT_TAX_RETURN_ID] },
+  { cityLabel: '川崎市', municipalityCodes: KAWASAKI_CITY_WARD_CODES, procedureIds: [MUNICIPAL_RESIDENT_TAX_RETURN_ID] },
+  { cityLabel: '相模原市', municipalityCodes: SAGAMIHARA_CITY_WARD_CODES, procedureIds: [MUNICIPAL_RESIDENT_TAX_RETURN_ID] },
 ];
 
 // (municipalityCode, procedureId) の組がPhase5-2初期対象かどうかを判定する。
