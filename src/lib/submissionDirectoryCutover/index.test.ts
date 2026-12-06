@@ -124,3 +124,38 @@ test('mergeOfficeOverlay: verificationStatus=unverifiedはofficial_url_status=un
   const merged = mergeOfficeOverlay(null, office({ name: '窓口' }), 'unverified');
   assert.equal(merged.official_url_status, 'unchecked');
 });
+
+// ── 仙台市・さいたま市・千葉市（法人市民税申告65のみ、2026-12-07追加）──────────────
+
+const NEW_CITY_CODES = [
+  '041017', '041025', '041033', '041041', '041050',
+  '111015', '111023', '111031', '111040', '111058', '111066', '111074', '111082', '111091', '111104',
+  '121011', '121029', '121037', '121045', '121053', '121061',
+];
+
+test('10. 仙台5区・さいたま10区・千葉6区 × 法人市民税申告65 + resolved → 新結果採用（21区）', () => {
+  assert.equal(NEW_CITY_CODES.length, 21);
+  for (const code of NEW_CITY_CODES) assert.equal(shouldUse(code, MUNICIPAL_RESIDENT_TAX_RETURN_ID, 'resolved'), true, code);
+});
+
+test('11. 新21区 × 65 でも resolved 以外（未登録・複数候補・情報不足）は旧結果維持', () => {
+  for (const code of NEW_CITY_CODES) {
+    for (const status of ['not_supported', 'multiple_candidates', 'insufficient_profile', 'requires_employee_address'] as const) {
+      assert.equal(shouldUse(code, MUNICIPAL_RESIDENT_TAX_RETURN_ID, status), false, code + '/' + status);
+    }
+  }
+});
+
+test('12. 新21区 × 償却資産66・給与67・71 は対象外（resolvedでも旧結果維持）', () => {
+  for (const code of NEW_CITY_CODES) {
+    for (const id of [DEPRECIABLE_ASSET_TAX_RETURN_ID, SALARY_PAYMENT_REPORT_ID, 71]) {
+      assert.equal(shouldUse(code, id, 'resolved'), false, code + '/' + id);
+    }
+  }
+});
+
+test('13. 他の政令市・東京・各市の市役所コード・未知は対象外のまま', () => {
+  for (const code of ['141003', '271004', '131130', '041009', '111007', '121002', '999999']) {
+    assert.equal(shouldUse(code, MUNICIPAL_RESIDENT_TAX_RETURN_ID, 'resolved'), false, code);
+  }
+});
