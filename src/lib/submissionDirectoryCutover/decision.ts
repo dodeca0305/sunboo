@@ -67,6 +67,15 @@ const KAWASAKI_CITY_WARD_CODES = [
 ] as const;
 const SAGAMIHARA_CITY_WARD_CODES = ['141518', '141526', '141534'] as const;
 
+// 新潟市8区・静岡市3区・浜松市3区（法人市民税申告のみ。2026-12-07追加）。
+// 静岡市と浜松市は先頭3桁が221で重なるため、接頭辞ではなく市ごとの正確なコード一覧で区別する。
+// 浜松市は2024年再編後の現行3区のみ（旧7区のコードは対象外）。
+const NIIGATA_CITY_WARD_CODES = [
+  '151017', '151025', '151033', '151041', '151050', '151068', '151076', '151084',
+] as const;
+const SHIZUOKA_CITY_WARD_CODES = ['221015', '221023', '221031'] as const;
+const HAMAMATSU_CITY_WARD_CODES = ['221384', '221392', '221406'] as const;
+
 // procedures.id（本番DBの実値、Phase3〜4のMigration・Resolver検証で一貫して使用）
 const MUNICIPAL_RESIDENT_TAX_RETURN_ID = 65; // 法人市民税申告
 const DEPRECIABLE_ASSET_TAX_RETURN_ID = 66; // 償却資産申告
@@ -112,6 +121,10 @@ export const PHASE5_2_CUTOVER_TARGETS: readonly CutoverTarget[] = [
   { cityLabel: '横浜市', municipalityCodes: YOKOHAMA_CITY_WARD_CODES, procedureIds: [MUNICIPAL_RESIDENT_TAX_RETURN_ID] },
   { cityLabel: '川崎市', municipalityCodes: KAWASAKI_CITY_WARD_CODES, procedureIds: [MUNICIPAL_RESIDENT_TAX_RETURN_ID] },
   { cityLabel: '相模原市', municipalityCodes: SAGAMIHARA_CITY_WARD_CODES, procedureIds: [MUNICIPAL_RESIDENT_TAX_RETURN_ID] },
+  // 新潟市・静岡市・浜松市: 法人市民税申告のみ（66/67/71は対象外のまま）。
+  { cityLabel: '新潟市', municipalityCodes: NIIGATA_CITY_WARD_CODES, procedureIds: [MUNICIPAL_RESIDENT_TAX_RETURN_ID] },
+  { cityLabel: '静岡市', municipalityCodes: SHIZUOKA_CITY_WARD_CODES, procedureIds: [MUNICIPAL_RESIDENT_TAX_RETURN_ID] },
+  { cityLabel: '浜松市', municipalityCodes: HAMAMATSU_CITY_WARD_CODES, procedureIds: [MUNICIPAL_RESIDENT_TAX_RETURN_ID] },
 ];
 
 // (municipalityCode, procedureId) の組がPhase5-2初期対象かどうかを判定する。
