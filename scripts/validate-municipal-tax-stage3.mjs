@@ -520,7 +520,7 @@ await test('対象外・未登録・複数候補は旧結果維持（66/67/71・
 
 await test('cutover対象：既存9対象はバイト不変、新3市は14区×65のみ（合計12）、他は不変', async () => {
   const strip = (t) => JSON.stringify([t.cityLabel, t.municipalityCodes, t.procedureIds]);
-  const T = PHASE5_2_CUTOVER_TARGETS;
+  const T = PHASE5_2_CUTOVER_TARGETS.slice(0, 12); // stage3時点の先頭12件（後続追加で変わらない）
   assert.equal(T.length, 12);
   assert.equal(strip(T[0]), JSON.stringify(['札幌市', ['011011', '011029', '011037', '011045', '011053', '011061', '011070', '011088', '011096', '011100'], [65, 66]]));
   assert.equal(strip(T[1]), JSON.stringify(['福岡市', ['401315', '401323', '401331', '401340', '401358', '401366', '401374'], [65]]));
