@@ -173,11 +173,11 @@ const KANAGAWA_CODES = [...YOKOHAMA_CODES, ...KAWASAKI_CODES, ...SAGAMIHARA_CODE
 test('14. 神奈川3市28区（横浜18・川崎7・相模原3）× 65 + resolved → 新結果採用、市ごとに独立した対象', () => {
   assert.equal(new Set(KANAGAWA_CODES).size, 28);
   for (const code of KANAGAWA_CODES) assert.equal(shouldUse(code, MUNICIPAL_RESIDENT_TAX_RETURN_ID, 'resolved'), true, code);
-  const t = PHASE5_2_CUTOVER_TARGETS.slice(6);
+  const t = PHASE5_2_CUTOVER_TARGETS.slice(6, 9);
   assert.deepEqual(t.map((x) => [x.cityLabel, [...x.municipalityCodes], [...x.procedureIds]]), [
     ['横浜市', YOKOHAMA_CODES, [65]], ['川崎市', KAWASAKI_CODES, [65]], ['相模原市', SAGAMIHARA_CODES, [65]],
   ]);
-  assert.equal(PHASE5_2_CUTOVER_TARGETS.length, 9);
+  assert.equal(PHASE5_2_CUTOVER_TARGETS.slice(0, 9).length, 9);
 });
 
 test('15. 神奈川28区でも resolved 以外は旧結果維持、66/67/71は対象外', () => {
@@ -198,5 +198,53 @@ test('16. 141始まりでも他の神奈川市町村や欠番は対象外', () =
 test('17. 既存6市の定義は不変', () => {
   assert.deepEqual(PHASE5_2_CUTOVER_TARGETS.slice(0, 6).map((x) => [x.cityLabel, x.municipalityCodes.length, [...x.procedureIds]]), [
     ['札幌市', 10, [65, 66]], ['福岡市', 7, [65]], ['北九州市', 7, [65]], ['仙台市', 5, [65]], ['さいたま市', 10, [65]], ['千葉市', 6, [65]],
+  ]);
+});
+
+// ── 新潟市8区・静岡市3区・浜松市3区（法人市民税申告65のみ、2026-12-07追加）──────────
+
+const NIIGATA_CODES = ['151017', '151025', '151033', '151041', '151050', '151068', '151076', '151084'];
+const SHIZUOKA_CODES = ['221015', '221023', '221031'];
+const HAMAMATSU_CODES = ['221384', '221392', '221406'];
+const STAGE3_CODES = [...NIIGATA_CODES, ...SHIZUOKA_CODES, ...HAMAMATSU_CODES];
+
+test('18. 新潟8・静岡3・浜松3＝14区 × 65 + resolved → 新結果採用、市ごとに独立した対象（合計12対象）', () => {
+  assert.equal(new Set(STAGE3_CODES).size, 14);
+  for (const code of STAGE3_CODES) assert.equal(shouldUse(code, MUNICIPAL_RESIDENT_TAX_RETURN_ID, 'resolved'), true, code);
+  const t = PHASE5_2_CUTOVER_TARGETS.slice(9);
+  assert.deepEqual(t.map((x) => [x.cityLabel, [...x.municipalityCodes], [...x.procedureIds]]), [
+    ['新潟市', NIIGATA_CODES, [65]], ['静岡市', SHIZUOKA_CODES, [65]], ['浜松市', HAMAMATSU_CODES, [65]],
+  ]);
+  assert.equal(PHASE5_2_CUTOVER_TARGETS.length, 12);
+});
+
+test('19. 新14区でも resolved 以外は旧結果維持、66/67/71は対象外', () => {
+  for (const code of STAGE3_CODES) {
+    for (const status of ['not_supported', 'multiple_candidates', 'insufficient_profile', 'requires_employee_address'] as const) {
+      assert.equal(shouldUse(code, MUNICIPAL_RESIDENT_TAX_RETURN_ID, status), false, code + '/' + status);
+    }
+    for (const id of [DEPRECIABLE_ASSET_TAX_RETURN_ID, SALARY_PAYMENT_REPORT_ID, 71]) assert.equal(shouldUse(code, id, 'resolved'), false, code + '/' + id);
+  }
+});
+
+test('20. 近接コード・浜松の旧コード・欠番・null は対象外のまま（221接頭辞で静岡と浜松を混同しない）', () => {
+  // 旧浜松7区のコード（2024年再編前）は使わない。市役所コード・欠番・未知も対象外。
+  for (const code of ['151009', '151000', '151092', '151106', '221007', '221000', '221040', '221309', '221317', '221325', '221333', '221341', '221350', '221368', '221376', '221414', '999999']) {
+    assert.equal(shouldUse(code, MUNICIPAL_RESIDENT_TAX_RETURN_ID, 'resolved'), false, code);
+  }
+  assert.equal(shouldUse(null, MUNICIPAL_RESIDENT_TAX_RETURN_ID, 'resolved'), false);
+});
+
+test('21. 静岡市の3区は浜松市の対象に、浜松市の3区は静岡市の対象に含まれない', () => {
+  const byCity = (label: string) => PHASE5_2_CUTOVER_TARGETS.find((x) => x.cityLabel === label)!;
+  for (const code of SHIZUOKA_CODES) assert.equal(byCity('浜松市').municipalityCodes.includes(code), false, code);
+  for (const code of HAMAMATSU_CODES) assert.equal(byCity('静岡市').municipalityCodes.includes(code), false, code);
+  assert.equal(byCity('新潟市').municipalityCodes.length, 8);
+});
+
+test('22. 既存9対象の定義は不変（先頭9件）', () => {
+  assert.deepEqual(PHASE5_2_CUTOVER_TARGETS.slice(0, 9).map((x) => [x.cityLabel, x.municipalityCodes.length, [...x.procedureIds]]), [
+    ['札幌市', 10, [65, 66]], ['福岡市', 7, [65]], ['北九州市', 7, [65]], ['仙台市', 5, [65]], ['さいたま市', 10, [65]],
+    ['千葉市', 6, [65]], ['横浜市', 18, [65]], ['川崎市', 7, [65]], ['相模原市', 3, [65]],
   ]);
 });
