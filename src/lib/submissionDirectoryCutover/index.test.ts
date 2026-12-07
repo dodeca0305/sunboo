@@ -211,11 +211,11 @@ const STAGE3_CODES = [...NIIGATA_CODES, ...SHIZUOKA_CODES, ...HAMAMATSU_CODES];
 test('18. 新潟8・静岡3・浜松3＝14区 × 65 + resolved → 新結果採用、市ごとに独立した対象（合計12対象）', () => {
   assert.equal(new Set(STAGE3_CODES).size, 14);
   for (const code of STAGE3_CODES) assert.equal(shouldUse(code, MUNICIPAL_RESIDENT_TAX_RETURN_ID, 'resolved'), true, code);
-  const t = PHASE5_2_CUTOVER_TARGETS.slice(9);
+  const t = PHASE5_2_CUTOVER_TARGETS.slice(9, 12);
   assert.deepEqual(t.map((x) => [x.cityLabel, [...x.municipalityCodes], [...x.procedureIds]]), [
     ['新潟市', NIIGATA_CODES, [65]], ['静岡市', SHIZUOKA_CODES, [65]], ['浜松市', HAMAMATSU_CODES, [65]],
   ]);
-  assert.equal(PHASE5_2_CUTOVER_TARGETS.length, 12);
+  assert.equal(PHASE5_2_CUTOVER_TARGETS.slice(0, 12).length, 12);
 });
 
 test('19. 新14区でも resolved 以外は旧結果維持、66/67/71は対象外', () => {
@@ -246,5 +246,56 @@ test('22. 既存9対象の定義は不変（先頭9件）', () => {
   assert.deepEqual(PHASE5_2_CUTOVER_TARGETS.slice(0, 9).map((x) => [x.cityLabel, x.municipalityCodes.length, [...x.procedureIds]]), [
     ['札幌市', 10, [65, 66]], ['福岡市', 7, [65]], ['北九州市', 7, [65]], ['仙台市', 5, [65]], ['さいたま市', 10, [65]],
     ['千葉市', 6, [65]], ['横浜市', 18, [65]], ['川崎市', 7, [65]], ['相模原市', 3, [65]],
+  ]);
+});
+
+// ── 名古屋市16区・京都市11区・大阪市24区（法人市民税申告65のみ、2026-12-07追加）──────────
+
+const NAGOYA_CODES = ['231011', '231029', '231037', '231045', '231053', '231061', '231070', '231088', '231096', '231100', '231118', '231126', '231134', '231142', '231151', '231169'];
+const KYOTO_CODES = ['261017', '261025', '261033', '261041', '261050', '261068', '261076', '261084', '261092', '261106', '261114'];
+const OSAKA_CODES = ['271021', '271039', '271047', '271063', '271071', '271080', '271098', '271110', '271136', '271144', '271152', '271161', '271179', '271187', '271195', '271209', '271217', '271225', '271233', '271241', '271250', '271268', '271276', '271284'];
+const STAGE4_CODES = [...NAGOYA_CODES, ...KYOTO_CODES, ...OSAKA_CODES];
+
+test('23. 名古屋16・京都11・大阪24＝51区 × 65 + resolved → 新結果採用、市ごとに独立した対象（合計15対象）', () => {
+  assert.equal(new Set(STAGE4_CODES).size, 51);
+  for (const code of STAGE4_CODES) assert.equal(shouldUse(code, MUNICIPAL_RESIDENT_TAX_RETURN_ID, 'resolved'), true, code);
+  const t = PHASE5_2_CUTOVER_TARGETS.slice(12, 15);
+  assert.deepEqual(t.map((x) => [x.cityLabel, [...x.municipalityCodes], [...x.procedureIds]]), [
+    ['名古屋市', NAGOYA_CODES, [65]], ['京都市', KYOTO_CODES, [65]], ['大阪市', OSAKA_CODES, [65]],
+  ]);
+  assert.equal(PHASE5_2_CUTOVER_TARGETS.length, 15);
+});
+
+test('24. 新51区でも resolved 以外は旧結果維持（未解決・複数候補等）、66/67/71は対象外', () => {
+  for (const code of STAGE4_CODES) {
+    for (const status of ['not_supported', 'multiple_candidates', 'insufficient_profile', 'requires_employee_address'] as const) {
+      assert.equal(shouldUse(code, MUNICIPAL_RESIDENT_TAX_RETURN_ID, status), false, code + '/' + status);
+    }
+    for (const id of [DEPRECIABLE_ASSET_TAX_RETURN_ID, SALARY_PAYMENT_REPORT_ID, 71]) assert.equal(shouldUse(code, id, 'resolved'), false, code + '/' + id);
+  }
+});
+
+test('25. 市役所コード・欠番・隣接コード・null は対象外のまま（先頭3桁の推測で広げない）', () => {
+  for (const code of ['231002', '231000', '231177', '231207', '261009', '261000', '261122', '261301', '271004', '271000', '271055', '271128', '271292', '271403', '999999']) {
+    assert.equal(shouldUse(code, MUNICIPAL_RESIDENT_TAX_RETURN_ID, 'resolved'), false, code);
+  }
+  assert.equal(shouldUse(null, MUNICIPAL_RESIDENT_TAX_RETURN_ID, 'resolved'), false);
+});
+
+test('26. 3市のコードは自市の一覧にだけ属し、全対象で区コードの重複なし', () => {
+  const byCity = (label: string) => PHASE5_2_CUTOVER_TARGETS.find((x) => x.cityLabel === label)!;
+  assert.deepEqual([byCity('名古屋市'), byCity('京都市'), byCity('大阪市')].map((x) => x.municipalityCodes.length), [16, 11, 24]);
+  for (const [label, own] of [['名古屋市', NAGOYA_CODES], ['京都市', KYOTO_CODES], ['大阪市', OSAKA_CODES]] as const) {
+    for (const other of STAGE4_CODES.filter((c) => !own.includes(c))) assert.equal(byCity(label).municipalityCodes.includes(other), false, label + '/' + other);
+  }
+  const all = PHASE5_2_CUTOVER_TARGETS.flatMap((x) => [...x.municipalityCodes]);
+  assert.equal(new Set(all).size, all.length);
+});
+
+test('27. 既存12対象の定義は不変（先頭12件）', () => {
+  assert.deepEqual(PHASE5_2_CUTOVER_TARGETS.slice(0, 12).map((x) => [x.cityLabel, x.municipalityCodes.length, [...x.procedureIds]]), [
+    ['札幌市', 10, [65, 66]], ['福岡市', 7, [65]], ['北九州市', 7, [65]], ['仙台市', 5, [65]], ['さいたま市', 10, [65]],
+    ['千葉市', 6, [65]], ['横浜市', 18, [65]], ['川崎市', 7, [65]], ['相模原市', 3, [65]],
+    ['新潟市', 8, [65]], ['静岡市', 3, [65]], ['浜松市', 3, [65]],
   ]);
 });

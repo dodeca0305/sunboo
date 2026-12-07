@@ -76,6 +76,22 @@ const NIIGATA_CITY_WARD_CODES = [
 const SHIZUOKA_CITY_WARD_CODES = ['221015', '221023', '221031'] as const;
 const HAMAMATSU_CITY_WARD_CODES = ['221384', '221392', '221406'] as const;
 
+// 名古屋市16区・京都市11区・大阪市24区（法人市民税申告のみ。2026-12-07追加）。
+// 先頭3桁（231/261/271）による推測はせず、市ごとの正確なコード一覧で区別する。
+const NAGOYA_CITY_WARD_CODES = [
+  '231011', '231029', '231037', '231045', '231053', '231061', '231070', '231088',
+  '231096', '231100', '231118', '231126', '231134', '231142', '231151', '231169',
+] as const;
+const KYOTO_CITY_WARD_CODES = [
+  '261017', '261025', '261033', '261041', '261050', '261068',
+  '261076', '261084', '261092', '261106', '261114',
+] as const;
+const OSAKA_CITY_WARD_CODES = [
+  '271021', '271039', '271047', '271063', '271071', '271080', '271098', '271110',
+  '271136', '271144', '271152', '271161', '271179', '271187', '271195', '271209',
+  '271217', '271225', '271233', '271241', '271250', '271268', '271276', '271284',
+] as const;
+
 // procedures.id（本番DBの実値、Phase3〜4のMigration・Resolver検証で一貫して使用）
 const MUNICIPAL_RESIDENT_TAX_RETURN_ID = 65; // 法人市民税申告
 const DEPRECIABLE_ASSET_TAX_RETURN_ID = 66; // 償却資産申告
@@ -125,6 +141,10 @@ export const PHASE5_2_CUTOVER_TARGETS: readonly CutoverTarget[] = [
   { cityLabel: '新潟市', municipalityCodes: NIIGATA_CITY_WARD_CODES, procedureIds: [MUNICIPAL_RESIDENT_TAX_RETURN_ID] },
   { cityLabel: '静岡市', municipalityCodes: SHIZUOKA_CITY_WARD_CODES, procedureIds: [MUNICIPAL_RESIDENT_TAX_RETURN_ID] },
   { cityLabel: '浜松市', municipalityCodes: HAMAMATSU_CITY_WARD_CODES, procedureIds: [MUNICIPAL_RESIDENT_TAX_RETURN_ID] },
+  // 名古屋市・京都市・大阪市: 法人市民税申告のみ（66/67/71は対象外のまま）。
+  { cityLabel: '名古屋市', municipalityCodes: NAGOYA_CITY_WARD_CODES, procedureIds: [MUNICIPAL_RESIDENT_TAX_RETURN_ID] },
+  { cityLabel: '京都市', municipalityCodes: KYOTO_CITY_WARD_CODES, procedureIds: [MUNICIPAL_RESIDENT_TAX_RETURN_ID] },
+  { cityLabel: '大阪市', municipalityCodes: OSAKA_CITY_WARD_CODES, procedureIds: [MUNICIPAL_RESIDENT_TAX_RETURN_ID] },
 ];
 
 // (municipalityCode, procedureId) の組がPhase5-2初期対象かどうかを判定する。
